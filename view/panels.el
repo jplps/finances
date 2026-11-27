@@ -134,7 +134,7 @@
             (pcase (plist-get r :depth) (1 " child") (2 " child deep") (_ ""))
             (if anc (format " data-anc=\"%s\"" (fin-dashboard--esc (string-join anc " "))) "")
             (fin-dashboard--goal-cat cat toggle)
-            (cond (save "") ((> mtd target) " neg") (t " pos"))
+            (cond (save "") ((memq (plist-get r :status) '(over pending)) " neg") (t " pos"))
             (if save "" (fin-dashboard--money-str (round mtd)))
             (fin-dashboard--money-str (round target)))))
 
@@ -272,11 +272,12 @@
                                   (fin-dashboard--health-docs)
                                   (fin-dashboard--health-todo))))
          (todo (cl-count-if-not #'car parts)))
-    (fin-dashboard--block
-     (format "To do <span class=\"%s\">%s</span>" (if (zerop todo) "pos" "neg")
-             (if (zerop todo) "✓ all clear" (format "⚠ %d" todo)))
-     "Ledger against the bank, taxes, accounts sheet, inbox documents, open items; only what needs doing is listed"
-     (concat "<div class=\"health\">" (mapconcat #'cadr (cl-remove-if #'car parts) "") "</div>"))))
+    (if (zerop todo)
+        ""
+      (fin-dashboard--block
+       (format "To do <span class=\"neg\">⚠ %d</span>" todo)
+       "Ledger against the bank, taxes, accounts sheet, inbox documents, open items; only what needs doing is listed"
+       (concat "<div class=\"health\">" (mapconcat #'cadr (cl-remove-if #'car parts) "") "</div>")))))
 
 (defun fin-dashboard--panel-cockpit ()
   (let* ((year   (fin-cashflow--year-now))

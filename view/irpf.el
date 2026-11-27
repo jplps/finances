@@ -352,8 +352,6 @@ whose DCTFWeb is off before due."
                                                   (string-join (fin-duty-year-open y today) ", "))))
                     (cl-remove-if-not (lambda (y) (fin-duty-year-open y today))
                                       (fin-dashboard--duty-year-rows positions closed ctx)))
-            (mapcar (lambda (s) (list nil (concat "refresh " (fin-dashboard--esc s))))
-                    (fin-duty-stale today))
             (list (fin-dashboard--duty-room-line positions)))))
 
 (defun fin-dashboard--duty-cell (cents alerts prefixes)

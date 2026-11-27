@@ -25,10 +25,6 @@ profit is off the bank's (\"DEFIS\" \"DIRPF\" \"informe\")."
   "Non-nil when (YEAR LABEL) is in `fin-duty-known'."
   (member (list year label) fin-duty-known))
 
-(defcustom fin-duty-stale-days 30
-  "Days after which the latest situação fiscal in the inbox is stale."
-  :type 'integer :group 'fin)
-
 (defconst fin-duty--month-re "\\`[0-9]\\{4\\}-[0-9]\\{2\\}\\'")
 
 (defun fin-duty--month+ (month n)
@@ -217,47 +213,6 @@ Book profit is revenue less costs and pró-labore; nil without pró-labore."
                        (plist-get pos :partner-taxes)))
              (book (- (plist-get pos :revenue) costs (- pl (plist-get pos :inss)))))
         (list :book-profit book :room (- book (or (plist-get pos :profit) 0)))))))
-
-(defun fin-duty--latest (dir regexp)
-  "Greatest first group of REGEXP over the file names in DIR, or nil."
-  (let (best)
-    (dolist (f (and dir (file-directory-p dir) (directory-files dir nil regexp)) best)
-      (when (and (string-match regexp f) (or (null best) (string< best (match-string 1 f))))
-        (setq best (match-string 1 f))))))
-
-(defun fin-duty--days (from to)
-  "Days from ISO date FROM to TO."
-  (round (/ (float-time (time-subtract (date-to-time (concat to " 00:00:00"))
-                                       (date-to-time (concat from " 00:00:00"))))
-            86400)))
-
-(defun fin-duty--exported (regexp)
-  "Save date of the newest `fin-ir-payments-dir' file matching REGEXP."
-  (let (best)
-    (dolist (f (and fin-ir-payments-dir (file-directory-p fin-ir-payments-dir)
-                    (directory-files fin-ir-payments-dir t regexp))
-               best)
-      (let ((d (format-time-string "%F" (file-attribute-modification-time (file-attributes f)))))
-        (when (or (null best) (string< best d)) (setq best d))))))
-
-(defun fin-duty-stale (today)
-  "Labels of Receita inputs stale as of TODAY.
-Situação fiscal older than `fin-duty-stale-days'; DCTFWeb and payment
-exports saved before the last monthly due date."
-  (let* ((dir (and fin-ir-payments-dir (expand-file-name "situacao-fiscal" fin-ir-payments-dir)))
-         (due (car (last (cl-remove-if-not (lambda (m) (string< (fin-duty-due m) today))
-                                           (fin-duty--window today)))))
-         (out nil))
-    (dolist (who '("cnpj" "cpf"))
-      (let ((d (fin-duty--latest dir (format "\\`situacao-fiscal-%s-\\([0-9-]\\{10\\}\\)\\.pdf\\'" who))))
-        (when (or (null d) (> (fin-duty--days d today) fin-duty-stale-days))
-          (push (format "situação fiscal %s %s" (upcase who) (if d (concat "from " d) "missing")) out))))
-    (when due
-      (dolist (e '(("DCTFWeb" . "\\`dctfweb-.*\\.csv\\'") ("company payments" . "\\`pagamentos-cnpj-.*\\.csv\\'")))
-        (let ((d (fin-duty--exported (cdr e))))
-          (when (or (null d) (string< d (fin-duty-due due)))
-            (push (format "%s export %s" (car e) (if d (concat "from " d) "missing")) out)))))
-    (nreverse out)))
 
 (provide 'duties)
 ;;; duties.el ends here

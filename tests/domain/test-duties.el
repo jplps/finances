@@ -196,22 +196,6 @@
       (should (= 69100 (plist-get room :room)))
       (should-not (fin-duty-room '(:year 2026))))))
 
-(ert-deftest duty/stale-situacao-fiscal-and-exports ()
-  (test-duties--with-dir dir
-    (let ((fin-duty-since "2025-11") (fin-duty-stale-days 30)
-          (fin-duty-pro-labore nil))
-      (should (equal '("situação fiscal CNPJ missing" "situação fiscal CPF missing"
-                       "DCTFWeb export missing" "company payments export missing")
-                     (fin-duty-stale "2026-11-05")))
-      (make-directory (expand-file-name "situacao-fiscal" dir))
-      (test-duties--write dir "situacao-fiscal/situacao-fiscal-cnpj-2026-11-05.pdf" "")
-      (test-duties--write dir "situacao-fiscal/situacao-fiscal-cpf-2026-09-01.pdf" "")
-      (test-duties--write dir "dctfweb-x.csv" "")
-      (test-duties--write dir "pagamentos-cnpj-x.csv" "")
-      (set-file-times (expand-file-name "dctfweb-x.csv" dir) (date-to-time "2026-10-11 12:00:00"))
-      (should (equal '("situação fiscal CPF from 2026-09-01" "DCTFWeb export from 2026-10-11")
-                     (fin-duty-stale "2026-11-05"))))))
-
 (defun test-duties--count (needle haystack)
   (let ((n 0) (start 0))
     (while (string-search needle haystack start)
