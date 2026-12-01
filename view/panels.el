@@ -134,7 +134,11 @@
             (pcase (plist-get r :depth) (1 " child") (2 " child deep") (_ ""))
             (if anc (format " data-anc=\"%s\"" (fin-dashboard--esc (string-join anc " "))) "")
             (fin-dashboard--goal-cat cat toggle)
-            (cond (save "") ((memq (plist-get r :status) '(over pending)) " neg") (t " pos"))
+            (pcase (plist-get r :status)
+              ((guard (or save (zerop mtd))) "")
+              ('over " neg")
+              ('pending (if (< mtd 0) " neg" ""))
+              (_ " pos"))
             (if save "" (fin-dashboard--money-str (round mtd)))
             (fin-dashboard--money-str (round target)))))
 

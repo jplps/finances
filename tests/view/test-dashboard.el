@@ -66,12 +66,18 @@
       (should (string-search ">3,000.00<" row))
       (should-not (string-search "1,397.00" row)))
     (should (string-search "num neg\">162.00<"
-                           (fin-dashboard--goal-row '(:category "wear" :target 16186 :mtd 16200 :status over) none)))))
+                           (fin-dashboard--goal-row '(:category "wear" :target 16186 :mtd 16200 :status over) none)))
+    (should (string-search "num\">0.00<"
+                           (fin-dashboard--goal-row '(:category "food" :target 300000 :mtd 0 :status within) none)))))
 
-(ert-deftest dashboard/live-saving-goal-row-red-when-short ()
+(ert-deftest dashboard/live-saving-goal-row-red-only-when-negative ()
   (let ((none (make-hash-table :test #'equal)))
     (should (string-search "num neg\">-1,601.75<"
                            (fin-dashboard--goal-row '(:category "emergency" :target 23521 :mtd -160175
+                                                      :direction save :live t :status pending)
+                                                    none)))
+    (should (string-search "num\">0.00<"
+                           (fin-dashboard--goal-row '(:category "emergency" :target 23521 :mtd 0
                                                       :direction save :live t :status pending)
                                                     none)))
     (should (string-search "num pos\">300.00<"
