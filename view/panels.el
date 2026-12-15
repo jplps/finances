@@ -174,114 +174,8 @@
   (if ok "<span class=\"pos\">✓</span>" "<span class=\"neg\">⚠</span>"))
 
 (defun fin-dashboard--health-line (ok text)
-  "To-do line of TEXT (HTML), marked ✓ when OK else ⚠."
+  "Line of TEXT (HTML), marked ✓ when OK else ⚠."
   (format "<div class=\"todo\">%s %s</div>" (fin-dashboard--health-mark ok) text))
-
-(defun fin-dashboard--health-inbox ()
-  (let* ((rows (fin-health-inbox))
-         (late (cl-remove-if #'caddr rows)))
-    (if (null late)
-        (list t (fin-dashboard--health-line t "statements reach last month's end"))
-      (list nil (mapconcat (lambda (r) (fin-dashboard--health-line
-                                        nil (format "export <b>%s</b>, up to %s" (car r) (fin-dashboard--dm (cadr r)))))
-                           late "")))))
-
-(defun fin-dashboard--health-fix ()
-  (let ((f (fin-health-fix)))
-    (if (null f)
-        (list nil (fin-dashboard--health-line nil "run <b>fin-bank-fix</b>: no run recorded"))
-      (let ((at (format-time-string "%d/%m %H:%M" (date-to-time (concat (substring (plist-get f :run-at) 0 19) "Z")))))
-        (list (plist-get f :ok)
-              (fin-dashboard--health-line
-               (plist-get f :ok)
-               (cond ((> (plist-get f :since) 0)
-                      (format "run <b>fin-bank-fix</b>: %s imported since the last run (%s)"
-                              (fin-dashboard--count (plist-get f :since) "bank row") at))
-                     ((and (plist-get f :dry) (> (plist-get f :changes) 0))
-                      (format "run <b>fin-bank-fix</b>: the dry run of %s found %s" at
-                              (fin-dashboard--count (plist-get f :changes) "change")))
-                     (t (format "last fix %s · %s%s" at (fin-dashboard--count (plist-get f :changes) "change")
-                                (if (plist-get f :dry) " (dry run)" ""))))))))))
-
-(defun fin-dashboard--health-flags ()
-  (let ((flags (fin-bankdb-fix-flags)))
-    (if (null flags)
-        (list t (fin-dashboard--health-line t "no large bank row left to classify"))
-      (list nil
-            (concat (fin-dashboard--health-line nil (format "classify %s the fix could not book" (fin-dashboard--count (length flags) "bank row")))
-                    (fin-dashboard--table
-                     '("bank" "date" "amount")
-                     (mapcar (lambda (f) (list (truncate-string-to-width (nth 2 f) 48 nil nil "…")
-                                               (fin-dashboard--dm (nth 0 f)) (fin-dashboard--money-cell (nth 1 f))))
-                             flags)))))))
-
-(defun fin-dashboard--health-gaps ()
-  (let ((gaps (fin-health-gaps 6)))
-    (if (null gaps)
-        (list t (fin-dashboard--health-line t "last six months: ledger in line with the bank"))
-      (list nil
-            (concat (fin-dashboard--health-line nil (format "%s off the bank by more than %d%%"
-                                                            (fin-dashboard--count (length gaps) "month")
-                                                            (round (* 100 fin-health-gap-share))))
-                    (fin-dashboard--table
-                     '("month" "bank out" "ledger out")
-                     (mapcar (lambda (m) (list (car m) (fin-dashboard--money-cell (nth 1 m))
-                                               (fin-dashboard--money-cell (nth 2 m))))
-                             gaps)))))))
-
-(defun fin-dashboard--health-cash ()
-  (let ((gaps (fin-health-cash-gaps)))
-    (if (null gaps)
-        (list t (fin-dashboard--health-line t "this month and the last: cash in line with the bank"))
-      (list nil (fin-dashboard--health-line
-                 nil (format "book the missing flows: %s"
-                             (mapconcat (lambda (g) (format "%s ledger left %s, bank cash %s" (nth 0 g)
-                                                            (fin-dashboard--money-str (nth 1 g))
-                                                            (fin-dashboard--money-str (nth 2 g))))
-                                        gaps " · ")))))))
-
-(declare-function fin-dashboard--ir-todo "irpf" ())
-
-(defun fin-dashboard--health-docs ()
-  "(OK HTML) for the missing inbox documents, and for key files left there."
-  (let ((missing (fin-health-missing-docs)) (keys (fin-health-key-files)))
-    (delq nil
-          (list (if missing
-                    (list nil (fin-dashboard--health-line
-                               nil (format "add to the inbox: %s"
-                                           (fin-dashboard--esc (string-join missing " · ")))))
-                  (list t (fin-dashboard--health-line t "inbox holds every expected document")))
-                (when keys
-                  (list nil (fin-dashboard--health-line
-                             nil (format "move key files out of the inbox: %s"
-                                         (fin-dashboard--esc (string-join keys " · "))))))))))
-
-(defun fin-dashboard--health-todo ()
-  "(nil HTML) per entry of `fin-health-todo'."
-  (mapcar (lambda (s) (list nil (fin-dashboard--health-line nil (fin-dashboard--esc s))))
-          fin-health-todo))
-
-(defun fin-dashboard--health-start ()
-  "(nil HTML) when the ledger has no entries: how to start."
-  (when (zerop (fin-db-count "entry"))
-    (list nil (fin-dashboard--health-line
-               nil "no entries yet: fill the entries sheet of <b>infra/seeds.ods</b> or put OFX statements in <b>infra/inbox/&lt;bank&gt;/</b>, then run <b>fin</b>"))))
-
-(defun fin-dashboard--health-block ()
-  "To-do block listing only the lines not ok."
-  (let* ((parts (delq nil (append (list (fin-dashboard--health-start) (fin-dashboard--health-inbox) (fin-dashboard--health-fix)
-                                        (fin-dashboard--health-flags) (fin-dashboard--health-gaps)
-                                        (fin-dashboard--health-cash))
-                                  (fin-dashboard--ir-todo)
-                                  (fin-dashboard--health-docs)
-                                  (fin-dashboard--health-todo))))
-         (todo (cl-count-if-not #'car parts)))
-    (if (zerop todo)
-        ""
-      (fin-dashboard--block
-       (format "To do <span class=\"neg\">⚠ %d</span>" todo)
-       "Ledger against the bank, taxes, accounts sheet, inbox documents, open items; only what needs doing is listed"
-       (concat "<div class=\"health\">" (mapconcat #'cadr (cl-remove-if #'car parts) "") "</div>")))))
 
 (defun fin-dashboard--panel-cockpit ()
   (let* ((year   (fin-cashflow--year-now))
@@ -295,7 +189,7 @@
          (rw (fin-budget--runway)))
     (fin-dashboard--panel
      "Cockpit" "cockpit"
-     "This month, balance, savings, runway, all time flow, plan targets and the to do list"
+     "This month, balance, savings, runway, all time flow and plan targets"
      "<div class=\"kpis\">"
      (fin-dashboard--now-tiles year month)
      (fin-dashboard--kpi "runway" (format "%.1f mo" (nth 2 rw)) "reserve / fixed costs")
@@ -309,8 +203,7 @@
                            (fin-dashboard--goals-table (funcall kind-rows "fix")))
      (fin-dashboard--block (format "Variable <span class=\"dim\">%.1f%% / %d%%</span>" var-pct fin-budget-var-target)
                            "Variable allocations, driven by share of liquid; investments funds the indented rows"
-                           (fin-dashboard--goals-table (funcall kind-rows "var")))
-     (fin-dashboard--health-block))))
+                           (fin-dashboard--goals-table (funcall kind-rows "var"))))))
 
 (defun fin-dashboard--block-accounts ()
   "Open accounts, each balance's basis as its tooltip."

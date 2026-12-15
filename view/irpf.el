@@ -562,16 +562,6 @@ for the current year from 2026 on."
                                              (or (cddr watch) (list (list nil "pró-labore unknown"))) nil))))
      "rules")))
 
-(defun fin-dashboard--ir-todo ()
-  "The open IR risks as cockpit lines, (nil HTML) each."
-  (let ((years (fin-dashboard--ir-years)))
-    (when years
-      (let* ((ctx (fin-ir-context))
-             (positions (mapcar (lambda (y) (fin-ir-position y ctx)) years)))
-        (mapcar (lambda (l) (list nil (fin-dashboard--health-line nil (cadr l))))
-                (cl-remove-if #'car (fin-dashboard--ir-risk-lines
-                                     positions (fin-dashboard--ir-closed positions) ctx)))))))
-
 (defun fin-dashboard--panel-ir ()
   (when (fin-dashboard--ir-p)
     (let* ((years (fin-dashboard--ir-years))
@@ -581,7 +571,7 @@ for the current year from 2026 on."
            (current (car (last positions))))
       (fin-dashboard--panel
        "IR" "ir"
-       "Imposto de renda per year: taxable and exempt income, filing duty and return, revenue, company taxes, money to the CPF, deductions and tax; risks are in the cockpit's to do"
+       "Imposto de renda per year: taxable and exempt income, filing duty and return, revenue, company taxes, money to the CPF, deductions and tax"
        (when current (fin-dashboard--ir-tiles current))
        (when (or positions fin-duty-since)
          (fin-dashboard--years-block positions closed ctx))

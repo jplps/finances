@@ -54,8 +54,6 @@ CLI: =make install= links =~/.local/bin/finances= (=PREFIX= to change); =make un
 | =inss/=            | CNIS                                  | yearly      |
 | =docs/=            | company registration papers           | on change   |
 
-Keep digital certificates (=.pfx=) out of the inbox; the cockpit to do flags key files left there.
-
 * ODS sheets
 
 Category and name values are lowercase kebab-case; money is integer cents.  =examples/seeds.ods= is the empty template.
@@ -104,7 +102,6 @@ Accounts are not a sheet: =fin-accounts-derived= rebuilds each balance from the 
 | =fin-bank-fix-flag-min=, =fin-bank-fix-flag-ignore-regexps= | large rows to flag, rows to mute        |
 | =fin-cashflow-transfer-categories=                        | savings categories                        |
 | =fin-budget-fix-target=, =fin-budget-var-target=          | fixed and variable target %               |
-| =fin-health-expected-docs=, =fin-health-todo=             | inbox documents expected, manual to-dos   |
 | =fin-ir-health-categories=, =fin-ir-retirement-categories= | deduction categories                     |
 | =fin-ir-pro-labore=, =fin-ir-filed=, =fin-ir-open-debts=  | IR overrides, notified debts             |
 | =fin-ir-full-books=, =fin-ir-retirement-plan=             | IR facts                                  |
@@ -114,11 +111,10 @@ Accounts are not a sheet: =fin-accounts-derived= rebuilds each balance from the 
 
 =M-x fin-dashboard= writes =view/dashboard.html=: one panel at a time, picked from a status bar (=1:cockpit 2:wealth 3:spending 4:ir=, each number its =accesskey=).  Dates read =dd/mm/yyyy=, months =mm/yyyy= or by name; amounts =1,234.56=, =R$= only in tiles and sentences.  Dark by default, light with =data-theme="light"=; colors are roles in =fin-dashboard--palette=.
 
-- *Cockpit*: tiles (this month's balance with in / out / saved, savings, runway), All time flow, Fixed and Variable goals (month against plan; saving rows show the plan, and =fin-goals-unassigned= (=emergency=) the month's bank savings not split by hand), To do (=tools/health.el=: ledger vs bank, IR risks, inbox, manual items; hidden when empty).
+- *Cockpit*: tiles (this month's balance with in / out / saved, savings, runway), All time flow, Fixed and Variable goals (month against plan; saving rows show the plan, and =fin-goals-unassigned= (=emergency=) the month's bank savings not split by hand).
 - *Wealth*: Income vs expense, Yearly (year → month → category → item), Rolling save %, Net worth, Accounts, Patrimony.
 - *Spending*: Records, Pareto, Heatmap, Category share, Income share, Recurring monthly, Recurring by count.
-- *IR* (only when configured): tiles, Yearly (expands to months), Rules, Inputs.  Risks go to the cockpit to do; obligations come from =domain/duties.el=.
-- Empty ledger: the to do says how to start, the other panels wait.
+- *IR* (only when configured): tiles, Yearly (expands to months), Rules, Inputs.  Obligations come from =domain/duties.el=.
 
 * Design
 

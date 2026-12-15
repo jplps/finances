@@ -13,6 +13,4 @@
          :into ("\\`Aplicação") :out-of ("\\`Resgate"))
         (:name "checking" :balance "account")))
 
-(setq fin-health-todo nil)
-
 ;;; config.el ends here

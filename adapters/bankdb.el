@@ -208,21 +208,6 @@ row a later export no longer lists."
     (with-sqlite-transaction db
       (dolist (id ids) (sqlite-execute db "DELETE FROM bank_fix_added WHERE bank_id = ?" (list id))))))
 
-(defun fin-bankdb-last-fix-run ()
-  "(RUN-AT CHANGES DRY) of the latest `fin-bank-fix' run, or nil."
-  (fin-bankdb-ensure)
-  (car (fin-db-query "SELECT run_at, changes, dry FROM bank_fix_run ORDER BY run_at DESC LIMIT 1")))
-
-(defun fin-bankdb-fix-flags ()
-  "(DATE AMOUNT DESCRIPTION REASON) the last run reported, newest first."
-  (fin-bankdb-ensure)
-  (fin-db-query "SELECT date, amount, description, reason FROM bank_fix_flag ORDER BY date DESC"))
-
-(defun fin-bankdb-imported-since (stamp)
-  "Count of bank rows imported after STAMP (UTC, as SQLite writes it)."
-  (fin-bankdb-ensure)
-  (caar (fin-db-query "SELECT COUNT(*) FROM bank_txn WHERE imported_at > ?" (list stamp))))
-
 (defun fin-bankdb-account-rows (account)
   "(IDS . SPAN) of ACCOUNT's rows, SPAN (FIRST . LAST) dates or nil.
 LAST is the later of the last row and the last statement balance."

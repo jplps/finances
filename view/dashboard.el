@@ -54,7 +54,7 @@
 (defun fin-dashboard--empty-panel (name id)
   "Panel NAME with section ID saying it waits for entries."
   (fin-dashboard--panel name id "Shown once the ledger has entries"
-                        "<p class=\"dim\">No entries yet: see the cockpit's to do.</p>"))
+                        "<p class=\"dim\">No entries yet.</p>"))
 
 (defun fin-dashboard--render ()
   (let* ((fin-accounts--memo (list nil))
