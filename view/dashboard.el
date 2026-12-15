@@ -71,9 +71,7 @@
      "<title>finances</title>"
      "<style>" (fin-dashboard--style) "</style></head><body>"
      "<header><h1>finances</h1>"
-     (format "<span class=\"meta\">%s – %s (%dy %dm) &middot; %d entries &middot; <span title=\"ODS edited\">↻ %s</span> &middot; λ</span>"
-             (or (and first-d (substring (fin-dashboard--date first-d) 3)) "?")
-             (or (and last-d  (substring (fin-dashboard--date last-d) 3)) "?")
+     (format "<span class=\"meta\">%dy %dm &middot; %d entries &middot; <span title=\"ODS edited\">↻ %s</span> &middot; λ</span>"
              (or (nth 0 ymd) 0) (or (nth 1 ymd) 0)
              (or entries 0)
              (fin-dashboard--relative-time ods-ts))
