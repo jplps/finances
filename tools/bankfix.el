@@ -6,6 +6,7 @@
 (require 'reconcile)
 (require 'conventions)
 (require 'pj)
+(require 'ir)
 (require 'odswrite)
 (require 'bank)
 
@@ -124,7 +125,15 @@ after the last statement day are left alone; other PJ rows are dropped."
               :raw (cl-remove-if (lambda (l) (or (memq l led-in) (memq l led-tax))) raw)
               :pj (append (cl-remove-if (lambda (a) (and (eq (car a) :report) (string< end (nth 1 (nth 1 a)))))
                                         (fin-pj-plan-income income led-in))
-                          (fin-pj-plan-taxes taxes led-tax cover)))))))
+                          (fin-pj-plan-taxes taxes led-tax cover (fin-bank-fix--das-label))))))))
+
+(defun fin-bank-fix--das-label ()
+  "Function of a PJ bank row: `das' when Receita's payments name it a DAS."
+  (let ((das (make-hash-table :test #'equal)))
+    (dolist (m (fin-ir-receita-matches (fin-ir-payments)))
+      (when (and (cdr m) (equal (car (fin-ir-code (cdr m))) "das"))
+        (puthash (car (car m)) t das)))
+    (lambda (b) (and (gethash (car b) das) "das"))))
 
 (defun fin-bank-fix--reconcile (from)
   "Reconcile bank rows since FROM.  Return plist of match buckets and

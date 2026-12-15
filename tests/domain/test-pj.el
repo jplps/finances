@@ -56,6 +56,17 @@
      (should (equal '((:add ("2026-11-05" "out" "cnpj" "darf" 33000 nil nil) "Pagamento de boleto efetuado - DARF"))
                     (fin-pj-plan-taxes rows (list paid later est) '("2026-11-01" . "2026-11-06")))))))
 
+(ert-deftest pj/taxes-match-booked-rows-whatever-their-item ()
+  (test-pj--with-maps
+   (let* ((relabelled '(1 "2026-12-14" "out" "cnpj" "das" 201501 nil))
+          (rows '(("a" "2026-12-14" "out" 201501 "Transferência enviada pelo Pix - RECEITA FEDERAL")
+                  ("b" "2026-12-14" "out" 47410 "Transferência enviada pelo Pix - RECEITA FEDERAL")))
+          (label (lambda (b) (and (equal (car b) "b") "das")))
+          (fin-pj-tax-items '(("\\bDAS\\b" . "das") ("RECEITA FEDERAL" . "darf"))))
+     (should (equal '((:add ("2026-12-14" "out" "cnpj" "das" 47410 nil nil)
+                            "Transferência enviada pelo Pix - RECEITA FEDERAL"))
+                    (fin-pj-plan-taxes rows (list relabelled) '("2026-12-01" . "2026-12-14") label))))))
+
 (ert-deftest pj/tax-items-match-case-sensitively ()
   (test-pj--with-maps
    (should (equal "das" (fin-pj-tax-item '("a" "2025-03-20" "out" 1 "Pagamento de boleto efetuado - DAS-SIMPLES NACIONAL"))))

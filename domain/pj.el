@@ -93,10 +93,12 @@ after B, then nearest date."
   "Non-nil if ledger row L is a `cnpj' estimate (no item) or one of ITEMS."
   (and (equal (nth 3 l) "cnpj") (or (null (nth 4 l)) (member (nth 4 l) items))))
 
-(defun fin-pj-plan-taxes (rows ledger cover)
+(defun fin-pj-plan-taxes (rows ledger cover &optional label)
   "Actions for PJ tax payments ROWS against `cnpj' LEDGER rows, COVER being
-the statements' (START . END).  Booked payments stay, others are added;
-up to END, item-less estimates are deleted and unpaid booked rows reported."
+the statements' (START . END).  A payment matches a booked row by date and
+amount, whatever its item; others are added, named by LABEL (function of the
+row, nil to keep `fin-pj-tax-item').  Up to END, item-less estimates are
+deleted and unpaid booked rows reported."
   (cl-assert (consp cover))
   (let* ((items (delete-dups (mapcar #'cdr fin-pj-tax-items)))
          (start (car cover)) (end (cdr cover))
@@ -106,10 +108,11 @@ up to END, item-less estimates are deleted and unpaid booked rows reported."
          used out)
     (dolist (b rows)
       (when (fin-pj-within-p (nth 1 b) start end)
-        (let* ((item (fin-pj-tax-item b))
-               (l (cl-find-if (lambda (l) (and (not (memq l used)) (equal (nth 1 l) (nth 1 b))
-                                               (= (nth 5 l) (nth 3 b)) (equal (nth 4 l) item)))
-                              cands)))
+        (let* ((item (or (and label (funcall label b)) (fin-pj-tax-item b)))
+               (same (lambda (l) (and (not (memq l used)) (equal (nth 1 l) (nth 1 b))
+                                      (= (nth 5 l) (nth 3 b)) (nth 4 l))))
+               (l (or (cl-find-if (lambda (l) (and (funcall same l) (equal (nth 4 l) item))) cands)
+                      (cl-find-if same cands))))
           (cl-assert item nil "fin-pj: not a tax payment: %S" b)
           (if l (push l used)
             (push (list :add (list (nth 1 b) "out" "cnpj" item (nth 3 b) nil nil) (nth 4 b)) out)))))
