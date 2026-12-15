@@ -21,18 +21,6 @@
        amount      INTEGER NOT NULL,
        PRIMARY KEY (account, date))"
 
-    "CREATE TABLE IF NOT EXISTS bank_fix_run (
-       run_at      TEXT PRIMARY KEY DEFAULT (strftime('%Y-%m-%dT%H:%M:%f','now')),
-       changes     INTEGER NOT NULL,
-       dry         INTEGER NOT NULL CHECK (dry IN (0,1)))"
-
-    "CREATE TABLE IF NOT EXISTS bank_fix_flag (
-       bank_id     TEXT PRIMARY KEY,
-       date        TEXT NOT NULL,
-       amount      INTEGER NOT NULL,
-       description TEXT NOT NULL,
-       reason      TEXT NOT NULL)"
-
     "CREATE TABLE IF NOT EXISTS bank_import (
        file_sha1   TEXT PRIMARY KEY,
        path        TEXT NOT NULL,
@@ -172,19 +160,6 @@ Return the number deleted."
     (with-sqlite-transaction db
       (dolist (id gone) (sqlite-execute db "DELETE FROM bank_txn WHERE id = ?" (list id))))
     (length gone)))
-
-(defun fin-bankdb-record-fix-run (changes dry flags)
-  "Record a `fin-bank-fix' run, replacing the previous one.
-FLAGS are the (id date amount description reason) rows it only reported."
-  (cl-assert (natnump changes))
-  (let ((db (fin-bankdb-ensure)))
-    (with-sqlite-transaction db
-      (sqlite-execute db "INSERT INTO bank_fix_run (changes, dry) VALUES (?, ?)"
-                      (list changes (if dry 1 0)))
-      (sqlite-execute db "DELETE FROM bank_fix_flag")
-      (dolist (f flags)
-        (sqlite-execute db "INSERT OR REPLACE INTO bank_fix_flag (bank_id, date, amount, description, reason)
-                            VALUES (?,?,?,?,?)" f)))))
 
 (defun fin-bankdb-record-fix-adds (adds)
   "Remember ADDS, each (bank-id date type category item amount)."

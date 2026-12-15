@@ -161,30 +161,6 @@ after the last statement day are left alone; other PJ rows are dropped."
           :months (fin-bank-fix--months bank (plist-get norm :rows) from)
           :history hist :pj (plist-get split :pj))))
 
-(defcustom fin-bank-fix-flag-days 90
-  "Bank rows a run only reports are flagged in the cockpit for this many days."
-  :type 'integer :group 'fin)
-
-(defcustom fin-bank-fix-flag-min 30000
-  "Smallest reported bank row, in cents, the cockpit flags for classifying."
-  :type 'integer :group 'fin)
-
-(defcustom fin-bank-fix-flag-ignore-regexps nil
-  "Descriptions of reported bank rows the cockpit does not flag."
-  :type '(repeat regexp) :group 'fin)
-
-(defun fin-bank-fix--flags (actions)
-  "(id date amount description reason) of recent, large bank rows ACTIONS
-only report: the ones a person must classify."
-  (let ((since (format-time-string "%Y-%m-%d" (time-subtract nil (days-to-time fin-bank-fix-flag-days)))))
-    (cl-loop for a in actions
-             for r = (cadr a)
-             when (and (eq (car a) :report) (= (length r) 5) (stringp (car r))
-                       (not (string< (nth 1 r) since)) (>= (nth 3 r) fin-bank-fix-flag-min)
-                       (not (cl-some (lambda (re) (string-match-p re (nth 4 r)))
-                                     fin-bank-fix-flag-ignore-regexps)))
-             collect (list (car r) (nth 1 r) (nth 3 r) (nth 4 r) (caddr a)))))
-
 (defun fin-bank-fix--merchant-installment-p (date amount k n desc)
   "Non-nil if the bank holds installment K of N of DESC's merchant, of
 AMOUNT cents within 1%, up to 45 days before ISO DATE."
@@ -381,7 +357,6 @@ something changed."
          (changes (fin-bank-fix--changes actions))
          (written (when (and changes (not dry-run))
                    (fin-odsw-save fin-ods-path (fin-odsw-apply (fin-odsw-read fin-ods-path) changes)))))
-    (fin-bankdb-record-fix-run (length changes) dry-run (fin-bank-fix--flags actions))
     (unless dry-run
       (fin-bankdb-forget-adds (car gone))
       (when written (fin-bankdb-record-fix-adds (fin-bank-fix--added actions))))

@@ -159,14 +159,12 @@
   (should (equal '((:add ("2025-05-06" "out" "food" "x" 100 nil nil)))
                  (fin-bank-fix--changes (list (list :add '("2025-05-06" "out" "food" "x" 100 nil nil) "X" "id1"))))))
 
-(ert-deftest bankfix/room-reports-keep-the-bank-id-for-flags ()
-  (let* ((fin-bank-fix-flag-min 100) (fin-bank-fix-flag-ignore-regexps nil)
-         (day (format-time-string "%Y-%m-%d"))
+(ert-deftest bankfix/room-reports-keep-the-bank-row ()
+  (let* ((day (format-time-string "%Y-%m-%d"))
          (acts (fin-conv--within-room
                 (list (list :add (list day "out" "free" "loja" 500 1 2) "Loja - Parcela 1/2" "nu:a:1"))
                 (list (list (substring day 0 7) 100 0)))))
-    (should (equal (list "nu:a:1" day "out" 500 "Loja - Parcela 1/2") (cadr (car acts))))
-    (should (equal "nu:a:1" (caar (fin-bank-fix--flags acts))))))
+    (should (equal (list "nu:a:1" day "out" 500 "Loja - Parcela 1/2") (cadr (car acts))))))
 
 (ert-deftest bankfix/pj-split-books-up-to-the-last-statement-day ()
   (fin-test-with-db

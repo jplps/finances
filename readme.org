@@ -99,7 +99,6 @@ Accounts are not a sheet: =fin-accounts-derived= rebuilds each balance from the 
 | =fin-bank-fix-from=                                       | first date the bank fix touches           |
 | =fin-bank-pj-accounts=, =fin-pj-income-payers=, =fin-pj-tax-items= | company account, clients, tax items |
 | =fin-reconcile-net-rules=                                 | (INCOME . TAX) paid as one net deposit    |
-| =fin-bank-fix-flag-min=, =fin-bank-fix-flag-ignore-regexps= | large rows to flag, rows to mute        |
 | =fin-cashflow-transfer-categories=                        | savings categories                        |
 | =fin-budget-fix-target=, =fin-budget-var-target=          | fixed and variable target %               |
 | =fin-ir-health-categories=, =fin-ir-retirement-categories= | deduction categories                     |
