@@ -527,6 +527,13 @@ per EXEMPT (CODE . CENTS)."
                    (fin-ir-revenue-gaps simples invoices "2026-10-21")))
     (should-not (fin-ir-revenue-gaps nil invoices "2026-10-11"))))
 
+(ert-deftest ir/das-rate-outliers-accept-anexo-v-under-the-fator-r-floor ()
+  (let ((simples '(("2026-10" 1300000 78000) ("2026-11" 1300000 201501) ("2026-09" 1584500 95069))))
+    (should (equal '("2026-11") (mapcar #'car (fin-ir-rate-outliers simples))))
+    (should-not (fin-ir-rate-outliers simples (lambda (_) 0.276)))
+    (should (equal '("2026-11") (mapcar #'car (fin-ir-rate-outliers simples (lambda (_) 0.28)))))
+    (should (equal '("2026-11") (mapcar #'car (fin-ir-rate-outliers simples (lambda (_) nil)))))))
+
 (ert-deftest ir/das-rate-outliers-by-year ()
   (let ((odd (fin-ir-rate-outliers '(("2023-06" 961345 57681) ("2023-07" 855794 34232)
                                      ("2023-08" 855921 51355) ("2024-09" 0 0) ("2024-10" 100000 4000)))))

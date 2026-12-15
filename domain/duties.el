@@ -46,6 +46,17 @@ is nil or at the cap."
   (and inss (< inss (round (* fin-ir-inss-rate (fin-ir-rule (string-to-number (substring month 0 4)) :inss-cap))))
        (round inss fin-ir-inss-rate)))
 
+(defun fin-duty-fator-r (month simples dctfweb)
+  "Payroll over revenue of the 12 months before MONTH, nil without revenue:
+payroll from DCTFWEB (`fin-duty-dctfweb'), revenue from SIMPLES
+(`fin-ir-simples')."
+  (let ((pay 0) (rev 0))
+    (dotimes (k 12)
+      (let ((m (fin-duty--month+ month (- (1+ k)))))
+        (cl-incf pay (or (fin-duty--pro-labore m (cdr (assoc m dctfweb))) 0))
+        (cl-incf rev (or (nth 1 (assoc m simples)) 0))))
+    (and (> rev 0) (/ (float pay) rev))))
+
 (defun fin-duty--codes (item &optional payer)
   "Receita codes `fin-ir-receita-codes' names ITEM for PAYER (pj default)."
   (mapcar #'car (cl-remove-if-not (lambda (c) (and (equal (nth 1 c) item) (eq (nth 2 c) (or payer 'pj))))

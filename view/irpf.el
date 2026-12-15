@@ -197,7 +197,8 @@ the PGDAS-D is within R$ 1 of the bank, else the PGDAS-D."
 
 (defun fin-dashboard--ir-rate-line (ctx)
   "(OK HTML) for PGDAS-D months whose DAS rate is off the year's median."
-  (let ((odd (fin-ir-rate-outliers (plist-get ctx :simples))))
+  (let* ((simples (plist-get ctx :simples)) (dctfweb (fin-duty-dctfweb))
+         (odd (fin-ir-rate-outliers simples (lambda (m) (fin-duty-fator-r m simples dctfweb)))))
     (when odd
       (list nil (fin-dashboard--ir-detail-span
                  (format "check PGDAS-D %s: rate off the year's"
@@ -527,7 +528,7 @@ for the current year from 2026 on."
                                         "declarations match the bank")
             (fin-dashboard--ir-rule-row "PGDAS-D revenue equals the NFS-e issued" "LC 123 art. 38-A"
                                         (and ctx (fin-dashboard--ir-revenue-lines ctx)) "every month matches")
-            (fin-dashboard--ir-rule-row "DAS at the Anexo III rate" "LC 123 Anexo III"
+            (fin-dashboard--ir-rule-row "DAS at Anexo III, Anexo V only under 28% fator r" "LC 123 art. 18 §5-J, Anexos III and V"
                                         (delq nil (list (and ctx (fin-dashboard--ir-rate-line ctx))))
                                         "every month at the year's rate")
             (fin-dashboard--ir-rule-row "every tax paid has its Receita record" "Receita payments"

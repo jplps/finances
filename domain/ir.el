@@ -186,6 +186,10 @@ https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/20
 (defconst fin-ir-das-rate-tolerance 0.015
   "DAS share of revenue a PGDAS-D month may sit from its year's median.")
 
+(defconst fin-ir-fator-r-min 0.28
+  "Payroll share of revenue at or above which fator-r services pay Anexo III,
+below it Anexo V: LC 123 art. 18 §5-J and §5-M.")
+
 (defconst fin-ir-dividend-month-limit 5000000
   "Profit one company pays one person in a month past which it withholds 10%:
 Lei 15.270/2025 (Lei 9.250 art. 6-A), from 2026.")
@@ -632,9 +636,11 @@ due by TODAY (ISO date).  BANKED is nil when BANK lacks the month."
     (if (cl-oddp n) (aref v (/ n 2))
       (/ (+ (aref v (1- (/ n 2))) (aref v (/ n 2))) 2.0))))
 
-(defun fin-ir-rate-outliers (simples)
+(defun fin-ir-rate-outliers (simples &optional fator-r)
   "(MONTH RATE MEDIAN REVENUE DAS) of SIMPLES months with revenue whose DAS
-share is more than `fin-ir-das-rate-tolerance' off its year's median."
+share is more than `fin-ir-das-rate-tolerance' off its year's median.  A
+month above it passes when FATOR-R, a function of the month, gives a ratio
+under `fin-ir-fator-r-min': Anexo V is then due."
   (let ((rated (mapcar (lambda (s) (cons (/ (float (nth 2 s)) (nth 1 s)) s))
                        (cl-remove-if-not (lambda (s) (> (nth 1 s) 0)) simples)))
         out)
@@ -643,7 +649,10 @@ share is more than `fin-ir-das-rate-tolerance' off its year's median."
              (median (fin-ir--median (mapcar #'car (cl-remove-if-not
                                                     (lambda (o) (string-prefix-p year (nth 1 o)))
                                                     rated)))))
-        (when (> (abs (- (car r) median)) fin-ir-das-rate-tolerance)
+        (when (and (> (abs (- (car r) median)) fin-ir-das-rate-tolerance)
+                   (not (and fator-r (> (car r) median)
+                             (let ((ratio (funcall fator-r (nth 1 r))))
+                               (and ratio (< ratio fin-ir-fator-r-min))))))
           (push (list (nth 1 r) (car r) median (nth 2 r) (nth 3 r)) out))))
     (nreverse out)))
 

@@ -39,6 +39,14 @@
   (should-not (fin-duty--pro-labore "2026-11" nil))
   (should-not (fin-duty--pro-labore "2026-03" (round (* 0.11 (fin-ir-rule 2026 :inss-cap))))))
 
+(ert-deftest duty/fator-r-is-payroll-over-revenue-of-the-year-before ()
+  (let ((simples (cl-loop for k from 1 to 12
+                          collect (list (format "2026-%02d" k) 1000000 60000)))
+        (dctfweb (cl-loop for k from 1 to 12 collect (cons (format "2026-%02d" k) 33000))))
+    (should (= 0.3 (fin-duty-fator-r "2027-01" simples dctfweb)))
+    (should (= 0.0 (fin-duty-fator-r "2027-01" simples nil)))
+    (should-not (fin-duty-fator-r "2025-01" simples dctfweb))))
+
 (ert-deftest duty/codes-and-payments-by-period ()
   (should (member "3333" (fin-duty--codes "das")))
   (should (member "1099" (fin-duty--codes "inss")))
