@@ -285,10 +285,8 @@ the PGDAS-D is within R$ 1 of the bank, else the PGDAS-D."
   (format "%s/%s" (substring month 5 7) (substring month 0 4)))
 
 (defun fin-dashboard--duty-alerts (m today)
-  "Open items of month plist M as of TODAY: all once due, before that only a
-DCTFWeb off the pró-labore."
-  (let ((late (string< (plist-get m :due) today)))
-    (cl-remove-if-not (lambda (o) (or late (string-search " off " o))) (fin-duty-open m))))
+  "Open items of month plist M once its due date is past TODAY."
+  (and (string< (plist-get m :due) today) (fin-duty-open m)))
 
 (defun fin-dashboard--duty-runs (months)
   "MONTHS (YYYY-MM, ascending) as runs: 01–08/2021, 04/2022."
@@ -307,24 +305,16 @@ DCTFWeb off the pró-labore."
                (nreverse runs) ", ")))
 
 (defun fin-dashboard--duty-month-lines (months today)
-  "(OK HTML) as of TODAY: per late item naming its MONTHS, then per month
-whose DCTFWeb is off before due."
-  (let (late errors)
+  "(OK HTML) as of TODAY per late item, naming its MONTHS."
+  (let (late)
     (dolist (m months)
-      (let ((due (plist-get m :due)))
-        (dolist (a (fin-dashboard--duty-alerts m today))
-          (if (string< due today)
-              (let ((cell (assoc a late)))
-                (if cell (setcdr cell (append (cdr cell) (list (plist-get m :month))))
-                  (setq late (append late (list (list a (plist-get m :month)))))))
-            (push (list nil (format "fix before %s: %s %s" (fin-dashboard--date due)
-                                    (fin-dashboard--duty-month-mm (plist-get m :month))
-                                    (fin-dashboard--esc a)))
-                  errors)))))
-    (append (mapcar (lambda (l) (list nil (format "%s late: %s" (fin-dashboard--esc (car l))
-                                                  (fin-dashboard--duty-runs (cdr l)))))
-                    late)
-            (nreverse errors))))
+      (dolist (a (fin-dashboard--duty-alerts m today))
+        (let ((cell (assoc a late)))
+          (if cell (setcdr cell (append (cdr cell) (list (plist-get m :month))))
+            (setq late (append late (list (list a (plist-get m :month)))))))))
+    (mapcar (lambda (l) (list nil (format "%s late: %s" (fin-dashboard--esc (car l))
+                                          (fin-dashboard--duty-runs (cdr l)))))
+            late)))
 
 (defun fin-dashboard--duty-year-rows (positions closed ctx)
   "`fin-duty-year' plists of the CLOSED POSITIONS from `fin-duty-since' on."

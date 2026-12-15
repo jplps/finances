@@ -5,12 +5,6 @@
 
 (defvar fin-bank-own-regexps)
 
-(defcustom fin-duty-pro-labore nil
-  "Pró-labore declared in eSocial: list of (YYYY-MM . CENTS), oldest first.
-Each holds until the next; DCTFWeb charges `fin-ir-inss-rate' of it,
-capped at the year's INSS ceiling."
-  :type '(alist :key-type string :value-type integer) :group 'fin)
-
 (defcustom fin-duty-since nil
   "First month (YYYY-MM) whose obligations are tracked; nil: none."
   :type '(choice string (const nil)) :group 'fin)
@@ -46,15 +40,11 @@ profit is off the bank's (\"DEFIS\" \"DIRPF\" \"informe\")."
       (cl-loop for m = fin-duty-since then (fin-duty--month+ m 1)
                while (not (string< last m)) collect m))))
 
-(defun fin-duty-planned (month)
-  "Cents of the pró-labore `fin-duty-pro-labore' plans for MONTH, or nil."
-  (cdr (car (last (cl-remove-if (lambda (p) (string< month (car p))) fin-duty-pro-labore)))))
-
-(defun fin-duty-expected-inss (month)
-  "Cents of the INSS MONTH's DCTFWeb must charge, or nil when unplanned."
-  (let ((pl (fin-duty-planned month)))
-    (and pl (round (* fin-ir-inss-rate
-                      (min pl (fin-ir-rule (string-to-number (substring month 0 4)) :inss-cap)))))))
+(defun fin-duty--pro-labore (month inss)
+  "Cents of the pró-labore whose INSS for MONTH is INSS cents, nil when INSS
+is nil or at the cap."
+  (and inss (< inss (round (* fin-ir-inss-rate (fin-ir-rule (string-to-number (substring month 0 4)) :inss-cap))))
+       (round inss fin-ir-inss-rate)))
 
 (defun fin-duty--codes (item &optional payer)
   "Receita codes `fin-ir-receita-codes' names ITEM for PAYER (pj default)."
@@ -138,31 +128,31 @@ SENT is the transmissão as a sortable stamp, CENTS the débito apurado."
 (defun fin-duty-month (month ctx payments dctfweb &optional gps accounting)
   "Plist of MONTH's obligations from CTX, PAYMENTS, DCTFWEB, GPS and
 ACCOUNTING (alist MONTH -> cents).  Amounts are nil when absent; :exported
-is nil when MONTH precedes every DCTFWeb export.  :inss-paid sums company
-DARFs, GPS and partner complements (1872); :pro-labore is the planned one."
-  (let ((simples (assoc month (plist-get ctx :simples))))
+is nil when MONTH precedes every DCTFWeb export.  :inss is what the DCTFWeb
+charges and :pro-labore the salary it implies; :inss-paid sums company
+DARFs, GPS and partner complements (1872)."
+  (let ((simples (assoc month (plist-get ctx :simples)))
+        (inss (and (not (fin-duty-mei-p month ctx)) (cdr (assoc month dctfweb)))))
     (list :month month :due (fin-duty-due month) :mei (fin-duty-mei-p month ctx)
           :invoiced (cdr (assoc month (plist-get ctx :invoices)))
           :declared (nth 1 simples) :das (nth 2 simples)
           :das-paid (fin-duty--paid payments (fin-duty--codes "das") month)
           :dctfweb (cdr (assoc month dctfweb))
           :exported (cl-some (lambda (c) (not (string< month (car c)))) dctfweb)
-          :pro-labore (and (not (fin-duty-mei-p month ctx)) (fin-duty-planned month))
+          :pro-labore (fin-duty--pro-labore month inss)
           :accounting (cdr (assoc month accounting))
-          :inss (and (not (fin-duty-mei-p month ctx)) (fin-duty-expected-inss month))
+          :inss inss
           :inss-paid (+ (fin-duty--paid payments (fin-duty--codes "inss") month)
                         (fin-duty--paid payments (fin-duty--codes "inss complement" 'cpf) month)
                         (or (cdr (assoc month gps)) 0)))))
 
 (defun fin-duty-open (m)
   "Labels of what month plist M still lacks."
-  (let ((das (plist-get m :das)) (inss (plist-get m :inss)) (sent (plist-get m :dctfweb))
-        (mei (plist-get m :mei)))
+  (let ((das (plist-get m :das)) (inss (plist-get m :inss)) (mei (plist-get m :mei)))
     (delq nil (list (unless (or mei (plist-get m :declared)) "PGDAS-D")
                     (and das (< (plist-get m :das-paid) das) "DAS")
                     (and mei (= (plist-get m :das-paid) 0) "DAS-MEI")
-                    (and inss (null sent) (plist-get m :exported) "DCTFWeb")
-                    (and inss sent (/= sent inss) "DCTFWeb off the pró-labore")
+                    (and (not mei) (null inss) (plist-get m :exported) "DCTFWeb")
                     (and inss (< (plist-get m :inss-paid) inss) "INSS")))))
 
 (defun fin-duty-months (today &optional ctx)
